@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenCode GO Router</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --fg: #1a1a1a; --muted: #6b6b6b; --line: #d8d8d8;
+    --accent: #2f6feb; --ok: #1a9f4a; --warn: #d97706; --bad: #dc2626;
+    --card: #f6f6f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1a1a1a; --fg:#e4e4e4; --muted:#9a9a9a; --line:#333;
+            --accent:#6ea8fe; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --card:#242424; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 14px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+         margin: 0; padding: 24px; background: var(--bg); color: var(--fg);
+         max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .sub { color: var(--muted); font-size: 12px; margin-bottom: 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  tr:hover td { background: var(--card); }
+  .id { color: var(--muted); font-size: 11px; }
+  .bar { position: relative; height: 20px; background: var(--card); border-radius: 4px;
+         min-width: 120px; overflow: hidden; border: 1px solid var(--line); }
+  .bar > i { display: block; position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width .3s; }
+  .bar.high > i { background: var(--bad); }
+  .bar > span { position: relative; display: flex; align-items: center; justify-content: center;
+                height: 100%; padding: 0 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+  .tag.ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+  .tag.off { background: color-mix(in srgb, var(--muted) 20%, transparent); color: var(--muted); }
+  .tag.hot { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
+  .tag.key { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .tag.cookie { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 5px;
+           background: var(--bg); color: var(--fg); cursor: pointer; transition: .15s; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { filter: brightness(1.08); color: #fff; }
+  button.danger:hover { border-color: var(--bad); color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  select, input { font: inherit; padding: 5px 9px; border: 1px solid var(--line); border-radius: 5px;
+                  background: var(--bg); color: var(--fg); }
+  details { margin: 14px 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: var(--card); }
+  summary { cursor: pointer; font-weight: 500; }
+  form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; }
+  form.grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+  form.grid .full { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 8px; }
+  pre { background: var(--card); padding: 10px; border-radius: 6px; overflow: auto; max-height: 360px; font-size: 12px; }
+  code { font-family: ui-monospace, Consolas, monospace; }
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .test-result { margin-top: 6px; padding: 6px 8px; border-radius: 5px; font-size: 12px; font-variant-numeric: tabular-nums; display: none; }
+  .test-result.show { display: block; }
+  .test-result.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+  .test-result.bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+  .test-result code { font-size: 11px; }
+  .topbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .topbar .spacer { flex: 1; }
+  .hint { color: var(--muted); font-size: 12px; }
+  kbd { font-family: ui-monospace, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; font-size: 12px; }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; line-height: 0; }
+  .icon-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2;
+                  stroke-linecap: round; stroke-linejoin: round; }
+  .icon-btn.danger:hover { border-color: var(--bad); color: var(--bad); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9M6.4 6.4a8 8 0 1011.2 0"/></symbol>
+</svg>
+<h1>OpenCode GO Router</h1>
+<div class="sub">转发 <code>/v1/*</code> 到 <code>{{ config.UPSTREAM }}</code> · 接入点：<kbd>http://{{ request.host }}/v1</kbd></div>
+
+<div class="topbar" style="margin-bottom:14px; align-items:flex-end">
+  <span class="hint">外部连接</span>
+  <input id="routerToken" type="text" readonly value="{{ config.ROUTER_TOKEN }}" placeholder="未设置（仅本机可用）" style="flex:1;min-width:280px;font-family:ui-monospace,monospace;font-size:12px">
+  <button onclick="genToken()">生成密钥</button>
+  <button onclick="copyConn()">复制连接信息</button>
+  <button class="danger" onclick="clearToken()">清除</button>
+</div>
+<div id="connInfo" class="test-result" style="display:none"></div>
+
+<div class="topbar">
+  <span>调度策略</span>
+  <select id="strategySel" onchange="setStrategy(this.value)">
+    <option value="sticky" {{ 'selected' if strategy=='sticky' }}>sticky · 粘性 + compact 重分配</option>
+    <option value="round" {{ 'selected' if strategy=='round' }}>round · 轮询</option>
+    <option value="random" {{ 'selected' if strategy=='random' }}>random · 随机</option>
+    <option value="freshest" {{ 'selected' if strategy=='freshest' }}>freshest · 余量最多优先</option>
+  </select>
+  <span class="hint">会话 {{ snap.sessions|length }} · 订阅 {{ subs|length }}</span>
+  <span class="spacer"></span>
+  <button onclick="location.reload()">刷新</button>
+  {% if has_login %}<button onclick="location.href='/admin/logout'">退出</button>{% endif %}
+</div>
+
+<h2>订阅池</h2>
+<table id="subs">
+  <thead><tr>
+    <th>名称</th><th>凭证</th><th>状态</th>
+    <th style="width:130px">rolling</th><th style="width:130px">weekly</th><th style="width:130px">monthly</th>
+    <th style="width:50px">失败</th><th style="width:230px">操作</th>
+  </tr></thead>
+  <tbody>
+  {% for s in subs %}
+    {% set cd = s.cooldown_until and s.cooldown_until > now %}
+    <tr data-id="{{ s.id }}">
+      <td>{{ s.name }}<br><span class="id">{{ s.id }}</span></td>
+      <td>
+        {% if s.has_key %}<span class="tag key">key</span>{% endif %}
+        {% if s.has_cookie %}<span class="tag cookie">cookie</span>{% endif %}
+      </td>
+      <td>
+        {% if not s.enabled %}<span class="tag off">已禁用</span>
+        {% elif cd %}<span class="tag hot">冷却 {{ ((s.cooldown_until - now)|int) }}s</span>
+        {% else %}<span class="tag ok">就绪</span>{% endif %}
+      </td>
+      <td>
+        {% set w = s.usage and s.usage.rolling %}
+        {% if w and not w.error %}
+          {% set p = w.used_percent|round(1) %}
+          <div class="bar {{ 'high' if p >= 80 }}"><i style="width:{{ p }}%"></i><span>{{ p }}%</span></div>
+        {% elif w and w.error %}<span class="tag hot">{{ w.error }}</span>
+        {% else %}<span class="id">—</span>{% endif %}
+      </td>
+      <td>
+        {% set w = s.usage and s.usage.weekly %}
+        {% if w and not w.error %}
+          {% set p = w.used_percent|round(1) %}
+          <div class="bar {{ 'high' if p >= 80 }}"><i style="width:{{ p }}%"></i><span>{{ p }}%</span></div>
+        {% elif w and w.error %}<span class="tag hot">{{ w.error }}</span>
+        {% else %}<span class="id">—</span>{% endif %}
+      </td>
+      <td>
+        {% set w = s.usage and s.usage.monthly %}
+        {% if w and not w.error %}
+          {% set p = w.used_percent|round(1) %}
+          <div class="bar {{ 'high' if p >= 80 }}"><i style="width:{{ p }}%"></i><span>{{ p }}%</span></div>
+        {% elif w and w.error %}<span class="tag hot">{{ w.error }}</span>
+        {% else %}<span class="id">—</span>{% endif %}
+      </td>
+      <td>{{ s.fails }}</td>
+      <td>
+        <div class="row-actions">
+          <button onclick="testSub('{{ s.id }}', this)">测试</button>
+          <button onclick="usageSub('{{ s.id }}', this)">用量</button>
+          <button class="icon-btn" onclick="toggleEditor('{{ s.id }}', this)" title="编辑" aria-label="编辑"><svg><use href="#i-edit"/></svg></button>
+          <button class="icon-btn" onclick="toggleSub('{{ s.id }}', this, {{ 'true' if s.enabled else 'false' }})" title="{{ '禁用' if s.enabled else '启用' }}" aria-label="{{ '禁用' if s.enabled else '启用' }}"><svg><use href="#i-power"/></svg></button>
+          <button class="icon-btn danger" onclick="delSub('{{ s.id }}')" title="删除" aria-label="删除"><svg><use href="#i-trash"/></svg></button>
+        </div>
+        <div class="test-result" id="test-{{ s.id }}"></div>
+        <form method="post" action="/admin/subs/{{ s.id }}/edit" id="ed-{{ s.id }}" class="sub-editor" style="display:none">
+          <label class="hint" style="display:block;margin-top:6px">名称</label>
+          <input type="text" name="name" value="{{ s.name }}" style="width:100%">
+          <label class="hint" style="display:block;margin-top:6px">id</label>
+          <input type="text" value="{{ s.id }}" readonly style="width:100%;opacity:.6">
+          <label class="hint" style="display:block;margin-top:6px">API key</label>
+          <input type="text" name="api_key" value="{{ s.api_key }}" placeholder="sk-..." style="width:100%" required>
+          <label class="hint" style="display:block;margin-top:6px">Cookie</label>
+          <textarea name="cookie" placeholder="Fe26.2**..." rows="2" style="width:100%;resize:vertical">{{ s.cookie }}</textarea>
+          <div class="row-actions" style="margin-top:4px">
+            <button type="submit" class="primary">保存</button>
+            <button type="button" onclick="toggleEditor('{{ s.id }}', this)">取消</button>
+          </div>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<details><summary>添加订阅</summary>
+  <form class="grid" method="post" action="/admin/subs">
+    <input type="hidden" name="_redirect" value="1">
+    <label>名称 <input name="name" placeholder="工作号-1"></label>
+    <label>API key (Bearer, 必填) <input name="api_key" placeholder="sk-..." required></label>
+    <label>网页 Cookie (可选, 用于余量查询) <input name="cookie" placeholder="Fe26.2**..."></label>
+    <label class="full"><input type="checkbox" name="enabled" checked> 启用</label>
+    <label class="full"><button type="submit" class="primary">添加</button></label>
+  </form>
+</details>
+
+<h2>配置</h2>
+<details><summary>编辑 config.json（前端改动会直接落盘 config/config.json）</summary>
+  <form id="cfgForm" class="grid" onsubmit="return saveConfig(event)">
+    <div id="cfgFields" style="display:contents"></div>
+    <label class="full"><button type="submit" class="primary">保存配置</button>
+      <span id="cfgMsg" class="hint"></span></label>
+  </form>
+</details>
+
+<h2>运行态</h2>
+<details><summary>会话表（{{ snap.sessions|length }}）</summary><pre>{{ snap.sessions | tojson(indent=2) }}</pre></details>
+<details><summary>runtime</summary><pre>{{ snap.runtime | tojson(indent=2) }}</pre></details>
+
+<script>
+const api = (u, opt) => fetch(u, opt).then(r => r.text().then(t => {
+  let j = null; try { j = JSON.parse(t); } catch(e) { j = {raw: t}; }
+  return {j, status: r.status};
+}));
+
+async function testSub(id, btn){
+  const out = document.getElementById('test-' + id);
+  btn.disabled = true; out.className = 'test-result show'; out.textContent = '测试中…';
+  const {j} = await api(`/admin/subs/${id}/test`, {method:'POST'});
+  btn.disabled = false;
+  const ok = j.ok;
+  out.className = 'test-result show ' + (ok ? 'ok' : 'bad');
+  if (ok) out.innerHTML = `✓ <code>HTTP 200</code> · ${j.latency_ms}ms · 回复：<code>${(j.sample||'').slice(0,60)}</code>`;
+  else out.innerHTML = `✗ <code>HTTP ${j.status||'—'}</code> · ${j.latency_ms||'—'}ms · ${j.error_type||j.error||''} · <code>${(j.message||j.error||'').slice(0,100)}</code>`;
+}
+async function usageSub(id, btn){
+  const out = document.getElementById('test-' + id);
+  btn.disabled = true; out.className = 'test-result show'; out.textContent = '查询用量中（1-3s）…';
+  const {j} = await api(`/admin/subs/${id}/usage`, {method:'POST'});
+  btn.disabled = false;
+  if (j.ok){
+    const u = j.usage || {};
+    const fmt = w => w && !w.error ? `${(w.used_percent||0).toFixed(1)}%` : '—';
+    out.className = 'test-result show ok';
+    out.innerHTML = `✓ ${j.latency_ms}ms · rolling <code>${fmt(u.rolling)}</code> · weekly <code>${fmt(u.weekly)}</code> · monthly <code>${fmt(u.monthly)}</code>`;
+  } else {
+    out.className = 'test-result show bad';
+    out.innerHTML = `✗ ${j.error||'查询失败'} ${j.latency_ms||''}`;
+  }
+}
+function toggleEditor(id, btn){
+  const ed = document.getElementById('ed-' + id);
+  ed.style.display = ed.style.display === 'none' ? 'block' : 'none';
+}
+async function toggleSub(id, btn, enabled){
+  await api(`/admin/subs/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({enabled: !enabled})});
+  location.reload();
+}
+async function delSub(id){
+  if (!confirm('删除该订阅？')) return;
+  await api(`/admin/subs/${id}`, {method:'DELETE'}); location.reload();
+}
+async function setStrategy(name){
+  await fetch('/admin/strategy', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})});
+}
+
+// 配置编辑
+async function renderConfig(){
+  const {j} = await api('/admin/config', {method:'GET'});
+  const box = document.getElementById('cfgFields');
+  box.innerHTML = '';
+  const order = ["UPSTREAM","DEFAULT_STRATEGY","MAX_RETRY","SUB_COOLDOWN_SEC","SESSION_IDLE_TTL",
+                 "SHRINK_THRESHOLD","USAGE_CACHE_TTL","BACKGROUND_REFRESH_INTERVAL",
+                 "LISTEN_HOST","LISTEN_PORT","ADMIN_TOKEN"];
+  for (const name of order){
+    const f = j[name]; if (!f) continue;
+    const label = document.createElement('label'); label.className = 'grid-col';
+    const desc = document.createElement('span'); desc.className = 'hint'; desc.textContent = name + ' · ' + (f.desc||'');
+    let input;
+    if (f.options){
+      input = document.createElement('select');
+      for (const o of f.options){ const op = document.createElement('option'); op.value = o; op.textContent = o; if(o==f.value) op.selected=true; input.appendChild(op); }
+    } else {
+      input = document.createElement('input');
+      input.type = f.secret ? 'password' : (f.type==='int'||f.type==='float' ? 'number' : 'text');
+      input.value = f.value;
+      if (f.type === 'float') input.step = '0.1';
+    }
+    input.dataset.name = name; input.style.width = '100%';
+    label.appendChild(desc); label.appendChild(input);
+    box.appendChild(label);
+  }
+}
+async function saveConfig(e){
+  e.preventDefault();
+  const data = {};
+  document.querySelectorAll('#cfgFields [data-name]').forEach(el => {
+    const n = el.dataset.name, spec = el.type === 'password' || el.type === 'text' ? 'str' : (el.step ? 'float' : 'int');
+    let v = el.value;
+    if (spec === 'int') v = parseInt(v, 10); else if (spec === 'float') v = parseFloat(v);
+    data[n] = v;
+  });
+  document.getElementById('cfgMsg').textContent = '保存中…';
+  const {j, status} = await api('/admin/config', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+  if (status < 300) document.getElementById('cfgMsg').textContent = '✓ 已保存（端口/策略即时生效）';
+  else document.getElementById('cfgMsg').textContent = '✗ ' + (j.error || '保存失败');
+  return false;
+}
+renderConfig();
+
+// 外部连接密钥
+function _randToken(){
+  const a = new Uint8Array(32);
+  crypto.getRandomValues(a);
+  return 'sk-router-' + Array.from(a, b => b.toString(16).padStart(2,'0')).join('');
+}
+async function genToken(){
+  const tok = _randToken();
+  const {j, status} = await api('/admin/config', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ROUTER_TOKEN: tok})});
+  if (status < 300){ document.getElementById('routerToken').value = tok; showConn(tok); }
+  else alert('生成失败');
+}
+async function clearToken(){
+  if (!confirm('清除转发密钥？清除后仅本机可访问 /v1')) return;
+  const {j, status} = await api('/admin/config', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ROUTER_TOKEN: ''})});
+  if (status < 300){ document.getElementById('routerToken').value = ''; document.getElementById('connInfo').style.display='none'; }
+}
+function showConn(tok){
+  const host = location.host;
+  const url = `http://${host}/v1`;
+  const auth = tok ? `Bearer ${tok}` : '(无需鉴权，仅本机)';
+  const info = `接入地址: ${url}\nAuthorization: ${auth}`;
+  const el = document.getElementById('connInfo');
+  el.style.display = 'block';
+  el.className = 'test-result show ok';
+  el.innerHTML = `接入地址 <code>${url}</code> · Authorization <code>${auth}</code>`;
+}
+async function copyConn(){
+  const tok = document.getElementById('routerToken').value;
+  const url = `http://${location.host}/v1`;
+  const text = `base_url: ${url}\napi_key: ${tok || '(本机无需)'}`;
+  try { await navigator.clipboard.writeText(text); alert('已复制到剪贴板'); }
+  catch(e){ alert(text); }
+}
+</script>
+</body>
+</html>
